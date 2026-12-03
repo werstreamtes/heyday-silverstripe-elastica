@@ -59,7 +59,8 @@ class ReindexAfterWriteJob extends AbstractQueuedJob implements QueuedJob
      */
     public function getJobType()
     {
-        $this->totalSteps = 'Lots';
+        // Silverstripe 6 validates QueuedJobDescriptor.TotalSteps as an integer
+        $this->totalSteps = 1;
         return QueuedJob::QUEUED;
     }
 
