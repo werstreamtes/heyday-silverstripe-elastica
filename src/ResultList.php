@@ -12,21 +12,20 @@ use Exception;
 use LogicException;
 use Psr\Log\LoggerInterface;
 use SilverStripe\Core\Injector\Injector;
-use SilverStripe\ORM\ArrayList;
+use SilverStripe\Model\ArrayData;
+use SilverStripe\Model\List\ArrayList;
+use SilverStripe\Model\List\Map;
+use SilverStripe\Model\List\SS_List;
+use SilverStripe\Model\ModelData;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\FieldType\DBField;
-use SilverStripe\ORM\Limitable;
-use SilverStripe\ORM\Map;
-use SilverStripe\ORM\SS_List;
 use SilverStripe\Versioned\Versioned;
-use SilverStripe\View\ArrayData;
-use SilverStripe\View\ViewableData;
 use Traversable;
 
 /**
  * A list wrapper around the results from a query. Note that not all operations are implemented.
  */
-class ResultList extends ViewableData implements SS_List, Limitable
+class ResultList extends ModelData implements SS_List
 {
     /**
      * @var Index
@@ -47,7 +46,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
      */
     private $resultSet;
 
-    public function __construct(Index $index, Query $query, LoggerInterface $logger = null)
+    public function __construct(Index $index, Query $query, ?LoggerInterface $logger = null)
     {
         parent::__construct();
 
@@ -151,11 +150,11 @@ class ResultList extends ViewableData implements SS_List, Limitable
     }
 
     /**
-     * @param  int $limit
+     * @param  int|null $limit
      * @param  int $offset
      * @return ResultList
      */
-    public function limit(?int $limit, int $offset = 0): Limitable
+    public function limit(?int $limit, int $offset = 0): SS_List
     {
         $list = clone $this;
 
@@ -166,12 +165,17 @@ class ResultList extends ViewableData implements SS_List, Limitable
     }
 
     /**
-     * @param  array $sortArgs
+     * Accepts the same arguments as before (a single array) as well as the
+     * variadic form required by SS_List in Silverstripe 6.
+     *
+     * @param  mixed ...$args
      * @return ResultList
      */
-    public function sort(array $sortArgs)
+    public function sort(...$args): SS_List
     {
         $list = clone $this;
+
+        $sortArgs = (count($args) === 1 && is_array($args[0])) ? $args[0] : $args;
 
         $list->getQuery()->setSort($sortArgs);
 
@@ -185,7 +189,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
      *
      * @return array DataObject[]
      */
-    public function toArray()
+    public function toArray(): array
     {
         if (!is_array($this->resultsArray)) {
             $this->resultsArray = [];
@@ -291,7 +295,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
     /**
      * @return ArrayList
      */
-    public function toArrayList()
+    public function toArrayList(): ArrayList
     {
         return new ArrayList($this->toArray());
     }
@@ -299,7 +303,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
     /**
      * @return array
      */
-    public function toNestedArray()
+    public function toNestedArray(): array
     {
         $result = array();
 
@@ -339,7 +343,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
     /**
      * @return mixed
      */
-    public function first()
+    public function first(): mixed
     {
         $list = $this->toArray();
         return reset($list);
@@ -348,7 +352,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
     /**
      * @return mixed
      */
-    public function last()
+    public function last(): mixed
     {
         $list = $this->toArray();
         return array_pop($list);
@@ -360,7 +364,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
      * @param  string $title
      * @return Map
      */
-    public function map($key = 'ID', $title = 'Title')
+    public function map(string $key = 'ID', string $title = 'Title'): Map
     {
         return $this->toArrayList()->map($key, $title);
     }
@@ -369,7 +373,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
      * @param  string $col
      * @return array
      */
-    public function column($col = 'ID')
+    public function column(string $col = 'ID'): array
     {
         if ($col == 'ID') {
             $ids = array();
@@ -388,7 +392,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
      * @param  callable $callback
      * @return $this
      */
-    public function each($callback)
+    public function each(callable $callback): SS_List
     {
         $this->toArrayList()->each($callback);
         return $this;
@@ -432,7 +436,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
     /**
      * @inheritdoc
      */
-    public function find($key, $value)
+    public function find(string $key, mixed $value): mixed
     {
         return $this->toArrayList()->find($key, $value);
     }
@@ -456,7 +460,7 @@ class ResultList extends ViewableData implements SS_List, Limitable
     /**
      * @inheritdoc
      */
-    public function add($item)
+    public function add(mixed $item): void
     {
         throw new BadMethodCallException("ResultList cannot be modified in memory");
     }
@@ -464,8 +468,75 @@ class ResultList extends ViewableData implements SS_List, Limitable
     /**
      * @inheritdoc
      */
-    public function remove($item)
+    public function remove(mixed $item)
     {
         throw new BadMethodCallException("ResultList cannot be modified in memory");
+    }
+
+    /**
+     * @param  string $colName
+     * @return array
+     */
+    public function columnUnique(string $colName = 'ID'): array
+    {
+        return array_unique($this->column($colName));
+    }
+
+    /**
+     * @return bool
+     */
+    public function exists(): bool
+    {
+        return $this->count() > 0;
+    }
+
+    public function canFilterBy(string $by): bool
+    {
+        return $this->toArrayList()->canFilterBy($by);
+    }
+
+    public function canSortBy(string $by): bool
+    {
+        return true;
+    }
+
+    public function filter(...$args): SS_List
+    {
+        return $this->toArrayList()->filter(...$args);
+    }
+
+    public function filterAny(...$args): SS_List
+    {
+        return $this->toArrayList()->filterAny(...$args);
+    }
+
+    public function exclude(...$args): SS_List
+    {
+        return $this->toArrayList()->exclude(...$args);
+    }
+
+    public function excludeAny(...$args): SS_List
+    {
+        return $this->toArrayList()->excludeAny(...$args);
+    }
+
+    public function filterByCallback(callable $callback): SS_List
+    {
+        return $this->toArrayList()->filterByCallback($callback);
+    }
+
+    public function byID(mixed $id): mixed
+    {
+        return $this->toArrayList()->byID($id);
+    }
+
+    public function byIDs(array $ids): SS_List
+    {
+        return $this->toArrayList()->byIDs($ids);
+    }
+
+    public function reverse(): SS_List
+    {
+        return $this->toArrayList()->reverse();
     }
 }

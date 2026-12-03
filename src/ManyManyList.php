@@ -20,7 +20,7 @@ class ManyManyList extends SilverStripeManyManyList
      * @param  array $extraFields
      * @throws Exception
      */
-    public function add($item, $extraFields = [])
+    public function add(mixed $item, array $extraFields = []): void
     {
         parent::add($item, $extraFields);
 

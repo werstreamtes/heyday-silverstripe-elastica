@@ -85,7 +85,7 @@ class ElasticaService
     public function __construct(
         Client $client,
                $indexName,
-        LoggerInterface $logger = null,
+        ?LoggerInterface $logger = null,
         $indexingMemory = null,
         $searchableExtensionClassName = Searchable::class
     ) {
@@ -533,7 +533,7 @@ class ElasticaService
      * @param  Response|null $response
      * @throws Exception
      */
-    protected function logResponse(Response $response = null)
+    protected function logResponse(?Response $response = null)
     {
         // Ignore empty or non-error responses
         if (!$response || $response->isOk()) {

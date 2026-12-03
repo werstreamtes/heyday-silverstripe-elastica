@@ -3,7 +3,7 @@
 namespace Heyday\Elastica;
 
 use SilverStripe\Control\HTTPRequest;
-use \SilverStripe\ORM\PaginatedList as SilverStripePaginatedList;
+use SilverStripe\Model\List\PaginatedList as SilverStripePaginatedList;
 /**
  * Class PaginatedList
  *
@@ -60,7 +60,7 @@ class PaginatedList extends SilverStripePaginatedList
      *
      * @return int
      */
-    public function getTotalItems()
+    public function getTotalItems(): int
     {
         if ($this->resultList instanceof ResultList) {
             return $this->resultList->getTotalItems();

@@ -12,11 +12,11 @@ use Psr\Log\LoggerInterface;
 use SilverStripe\Assets\File;
 use SilverStripe\CMS\Model\SiteTree;
 use SilverStripe\Core\Injector\Injector;
-use SilverStripe\ORM\DataExtension;
+use SilverStripe\Core\Extension;
 use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\DataObjectSchema;
-use SilverStripe\ORM\ValidationException;
+use SilverStripe\Core\Validation\ValidationException;
 use SilverStripe\Versioned\Versioned;
 use Symbiote\QueuedJobs\Services\QueuedJobService;
 
@@ -25,7 +25,7 @@ use Symbiote\QueuedJobs\Services\QueuedJobService;
  *
  * @property DataObject|Searchable $owner
  */
-class Searchable extends DataExtension
+class Searchable extends Extension
 {
     /**
      * Key used by elastic to determine the type of document.
@@ -129,7 +129,7 @@ class Searchable extends DataExtension
      * @param ElasticaService $service
      * @param LoggerInterface $logger
      */
-    public function __construct(ElasticaService $service, LoggerInterface $logger = null)
+    public function __construct(ElasticaService $service, ?LoggerInterface $logger = null)
     {
         $this->service = $service;
         $this->logger = $logger;
